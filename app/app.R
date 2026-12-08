@@ -21,7 +21,7 @@ employment_type_2025 <- employment_type %>%
 eu_column_names <- colnames(eu_data_2025)
 
 # options for map fill 
-fill_options <- list(rent = 'rent_percent', earnings = 'net_earnings_euro', employment_rate ='employment_rates' )
+fill_options <- list(rent = 'rent_percent', earnings = 'net_earnings_euro', employment_rate ='employment_rates', profession_type = "profession_type" )
 legend_labels <- list(rent = 'Percent spent', earnings = 'Net Earnings Euros', employment_rate ='employment rate' )
 # graph titles
 graph_title <- list(rent = 'Eu countries by Average Share of Disposable Income Spent on rent', 
@@ -66,7 +66,22 @@ ui <- fluidPage(
   
   selectInput(inputId = "map_col_value",label = "Map fill Value",choices = fill_options, selected = c("employment_rates")),
   
+  selectInput(inputId = "chart_col_value",label = "Bar Fill Value",choices = fill_options, selected = c("employment_rates")),
+  
   selectInput(inputId = "bar_col_value", label = "Profession Type ", choice = bar_fill_options, selected = c("science_and_engineering_professionals")),
+  
+  #only displays when user selects profession type from drop down menu
+  conditionalPanel(
+    condition = "input.chart_col_value == 'profession_type'",
+    selectInput(
+      inputId = "prof_fill_value",
+      label = "Profession",
+      choices = bar_fill_options,
+      selected = c("science_and_engineering_professionals")
+    )
+  ),
+  
+  textOutput("button_test"),
   
   p("Interactive Map. Hover over country to highlight on map and bar charts."),
   girafeOutput(outputId = "fig_2"),
@@ -89,6 +104,47 @@ server <- function(input, output) {
     # get name of selected column, use to update title, legend, and sources 
     # when new fill option is selected 
     selected_name <- names(fill_options)[fill_options == input$map_col_value]
+    # plot bar chart
+    if(input$chart_col_value == "profession_type"){
+      selected_chart_name <- names(bar_fill_options)[bar_fill_options == input$prof_fill_value]
+      # get benchmark for bar plot
+      benchmark_chart = median(employment_type_2025[[input$prof_fill_value]])
+      # make interactive bar chart 
+      chart <- employment_type_2025 %>% filter(!is.na(.data[[input$prof_fill_value]])) %>%
+        ggplot(aes(y=reorder(country,.data[[input$prof_fill_value]]), x= .data[[input$prof_fill_value]], tooltip = country, data_id = country)) +
+        geom_col_interactive(fill = "blue", color = "black") +
+        geom_vline(xintercept = benchmark_chart, color="black", linetype = "dashed", linewidth = 1)+
+        labs(title=paste(bar_title," , ",selected_chart_name),
+             x= "Percent",
+             y= "Country",
+             caption =bar_source)+
+        theme(
+          plot.background = element_rect(fill = 'white'),
+          plot.title = element_text(size = title_text_size, face ="bold"),
+          plot.caption = element_text(size = caption_text_size),
+          axis.title = element_text(size = axis_text_size)
+        )
+    }
+    else {
+      selected_chart_name <- names(fill_options)[fill_options == input$chart_col_value]
+      # get benchmark for bar plot
+      benchmark_chart = median(eu_data_2025[[input$chart_col_value]])
+      # make interactive bar chart 
+      chart <- eu_data_2025 %>% filter(!is.na(.data[[input$chart_col_value]])) %>%
+        ggplot(aes(y=reorder(country,.data[[input$chart_col_value]]), x= .data[[input$chart_col_value]], tooltip = country, data_id = country)) +
+        geom_col_interactive(fill = "blue", color = "black") +
+        geom_vline(xintercept = benchmark_chart, color="black", linetype = "dashed", linewidth = 1)+
+        labs(title=graph_title[[selected_chart_name]],
+             x= selected_chart_name,
+             y= "Country",
+             caption =sources[[selected_chart_name]])+
+        theme(
+          plot.background = element_rect(fill = 'white'),
+          plot.title = element_text(size = title_text_size, face ="bold"),
+          plot.caption = element_text(size = caption_text_size),
+          axis.title = element_text(size = axis_text_size)
+        )
+    }
     # profession bar chart 
     selected_bar_name <- names(bar_fill_options)[bar_fill_options == input$bar_col_value]
     
@@ -140,13 +196,16 @@ server <- function(input, output) {
       )
     #plot combined charts, use patchwork to combine 
     girafe(
-      ggobj = map + bar + bar2 ,
+      ggobj = map + chart,
       width_svg = 36, # had to specify width, height, and point size to avoid error from default null value
       height_svg = 12,
       pointsize = 12,
       opts_hover(css = "fill:cyan;stroke:black;cursor:pointer;"),
       opts_selection(type = "single", css = "fill:red;stroke:black;")
     )
+  })
+  output$button_test <- renderText({
+    paste("selection:", input$chart_col_value)
   })
 }
 
