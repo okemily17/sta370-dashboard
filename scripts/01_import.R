@@ -3,7 +3,10 @@ library(tidyverse)
 library(dplyr)
 library(readxl)
 library(stringr)
+library(tidyr)
 
+# list of all eu countries used to filter out non eu countries
+eu_country_names = c("Austria", "Belgium", "Bulgaria", "Croatia", "Cyprus", "Czechia", "Denmark", "Estonia", "Finland", "France", "Germany", "Greece", "Hungary", "Ireland", "Italy", "Latvia", "Lithuania", "Luxembourg", "Malta", "Netherlands", "Poland", "Portugal", "Romania", "Slovakia", "Slovenia", "Spain", "Sweden")
 loadEuroData <- function(filepath,value,sheet_num,column_names,min_row,max_row){
   data <- read_excel(filepath, sheet =sheet_num, skip=min_row, col_names = column_names)
   #filter out extra rows and blank columns 
@@ -29,8 +32,6 @@ loadEuroData <- function(filepath,value,sheet_num,column_names,min_row,max_row){
   # remove year_ prefix from year column and convert to numeric  
   data <- data %>%
     mutate(year = as.numeric(str_remove(year, "^year_")))
-  
-  return(data)
 }
 
 file_paths = c("data/eu_annual_net_earnings.xlsx",
@@ -42,24 +43,24 @@ file_paths = c("data/eu_annual_net_earnings.xlsx",
 column_names <- c("country","year_2016","blank","year_2017","blank","year_2018","blank","year_2019","blank","year_2020","blank","year_2021","blank","year_2022","blank","year_2023","blank","year_2024","blank","year_2025","blank")
 # load data, filepath, value, sheet number, column names, row skip value, number of rows to keep
 # average annual net earnings for single adult with no children
-net_earnings_euro <- loadEuroData(file_paths[1],"net_earnings_euro",4,column_names,17,32)
-net_earnings_pps <- loadEuroData(file_paths[2],"net_earnings_pps",4,column_names,17,32)
+net_earnings_euro <- loadEuroData(file_paths[1],"net_earnings_euro",4,column_names,17,28)
+net_earnings_pps <- loadEuroData(file_paths[2],"net_earnings_pps",4,column_names,17,28)
 
 # share of rent as percent of disposable income for one adult 
-rent_percent <- loadEuroData(file_paths[3],"rent_percent",2,column_names,12,32)
+rent_percent <- loadEuroData(file_paths[3],"rent_percent",2,column_names,12,28)
 # employment rates for 20-64 age range 
-employment_rates <- loadEuroData(file_paths[4],"employment_rates",2,column_names,15,32)
+employment_rates <- loadEuroData(file_paths[4],"employment_rates",2,column_names,15,28)
 
 # total employees by country (age 20 to 64) in thousands of people 
-total_employment <- loadEuroData(file_paths[5],"total_employees",2,column_names,15,32)
+total_employment <- loadEuroData(file_paths[5],"total_employees",2,column_names,14,28)
 # load sheets specifying total employment by occupation code 
-hospitality_employees <- loadEuroData(file_paths[5],"hospitality_retail",3,column_names,15,32)
-stem_employees <- loadEuroData(file_paths[5],"science_and_engineering_professionals",4,column_names,15,32)
-health_employees <- loadEuroData(file_paths[5],"health_professionals",5,column_names,15,32)
-information_employees <- loadEuroData(file_paths[5],"information_tech_professionals",6,column_names,15,32)
-legal_social_employees <- loadEuroData(file_paths[5],"legal_social_professionals",7,column_names,15,32)
-stem_associate_employees <- loadEuroData(file_paths[5],"science_and_engineering_associate",9,column_names,15,32)
-information_tech_employees <- loadEuroData(file_paths[5],"information_tech_associate",11,column_names,15,32)
+hospitality_employees <- loadEuroData(file_paths[5],"hospitality_retail",3,column_names,14,28)
+stem_employees <- loadEuroData(file_paths[5],"science_and_engineering_professionals",4,column_names,14,28)
+health_employees <- loadEuroData(file_paths[5],"health_professionals",5,column_names,14,28)
+information_employees <- loadEuroData(file_paths[5],"information_tech_professionals",6,column_names,14,28)
+legal_social_employees <- loadEuroData(file_paths[5],"legal_social_professionals",7,column_names,14,28)
+stem_associate_employees <- loadEuroData(file_paths[5],"science_and_engineering_associate",9,column_names,14,28)
+information_tech_employees <- loadEuroData(file_paths[5],"information_tech_associate",11,column_names,14,28)
 
 # merge employment type data, 
 #merge here instead of merge file so can save employment_type as one df
@@ -106,11 +107,15 @@ employment_type_benchmark_rates <- employment_type %>%
   summarize(across(2:last_col(), \(x) sum(x, na.rm = TRUE))) %>%
   # find rates by type for each year 
   mutate(across(3:last_col(),~.x /total_employees))
+# convert to percent 
+employment_type_benchmark_rates <- employment_type_benchmark_rates %>% 
+  mutate(across(3:last_col(), ~.x * 100))
+
 
 # add rate column for each employment type 
 employment_type <- employment_type %>% 
   mutate(across(3:last_col(),~.x /total_employees, .names = "{.col}_percent"))
-
+# convert to percent 
 employment_type <- employment_type %>% 
   mutate(across(3:last_col(), ~.x * 100))
   

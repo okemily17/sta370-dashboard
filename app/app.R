@@ -1,10 +1,12 @@
 library(shiny)
+library(dplyr)
 library(tidyverse)
 library(sf)
 library(rnaturalearth)
 library(freecurrencyapi)
 library(ggiraph)
 library(patchwork)
+library(readr)
 
 # The Data ---------------------------------------------------------------------------------------
 eu_data <- read_csv("data/eu_data_clean.csv")
@@ -38,7 +40,7 @@ bar_fill_options <- list(science_engineering_professionals = "science_and_engine
                          legal_social_cultural_professionals = "legal_social_professionals_percent",
                          health_professionals = "health_professionals_percent",
                          hospitality_retail_managers = "hospitality_retail_percent"
-                    )
+)
 bar_source = "Source: Eurostat Employed persons by detailed occupation code(ISCO -08 two digit level)
 for ages 20 to 64. This data was modified in R to obtain the percent of employees by occupation from total employees. Eurostat is not responsibile for modifications to the data."
 bar_title = "Percent of Total Employees employed in Profession"
@@ -90,14 +92,18 @@ server <- function(input, output) {
     # profession bar chart 
     selected_bar_name <- names(bar_fill_options)[bar_fill_options == input$bar_col_value]
     
+    # get benchmark for bar plot
+    benchmark = median(eu_data_2025[[input$map_col_value]])
+    profession_benchmark = median(employment_type_2025[[input$bar_col_value]])
     # make interactive bar chart 
     bar <- eu_data_2025 %>% filter(!is.na(.data[[input$map_col_value]])) %>%
-        ggplot(aes(y=reorder(country,.data[[input$map_col_value]]), x= .data[[input$map_col_value]], tooltip = country, data_id = country)) +
-        geom_col_interactive(fill = "blue", color = "black") +
-        labs(title=graph_title[[selected_name]],
-             x= selected_name,
-             y= "Country",
-             caption =sources[[selected_name]])+
+      ggplot(aes(y=reorder(country,.data[[input$map_col_value]]), x= .data[[input$map_col_value]], tooltip = country, data_id = country)) +
+      geom_col_interactive(fill = "blue", color = "black") +
+      geom_vline(xintercept = benchmark, color="black", linetype = "dashed", linewidth = 1)+
+      labs(title=graph_title[[selected_name]],
+           x= selected_name,
+           y= "Country",
+           caption =sources[[selected_name]])+
       theme(
         plot.background = element_rect(fill = 'white'),
         plot.title = element_text(size = title_text_size, face ="bold"),
@@ -125,6 +131,7 @@ server <- function(input, output) {
            x= "Percent",
            y= "Country",
            caption =bar_source) +
+      geom_vline(xintercept = profession_benchmark, color="black", linetype = "dashed", linewidth = 1)
       theme(
         plot.background = element_rect(fill = 'white'),
         plot.title = element_text(size = 20, face ="bold"),

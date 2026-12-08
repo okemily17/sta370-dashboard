@@ -1,4 +1,4 @@
-#install.packages("sf")
+#install.packages("#sf")
 #install.packages("rnaturalearth")
 #install.packages("rnaturalearth")
 #install.packages("ggiraph")
@@ -8,6 +8,7 @@ library(rnaturalearth)
 library(freecurrencyapi)
 library(ggiraph)
 library(patchwork)
+library(ggplot2)
 
 # read in data 
 eu_data <- read.csv('data/eu_data_clean.csv')
@@ -45,6 +46,7 @@ plot1 <- ggplot(eu_map_data) +
        caption ="Source: Eurostat Annual Net Income for single person without children making 100% of average. Grayed out countries are not in the EU.")
 
 #plot percent of disposable income spent on rent by country 
+rent_benchmark <- median(eu_data_2025$rent_percent)
 plot2 <- ggplot(eu_map_data) +
   geom_sf(aes(fill = rent_percent), color = "white") +
   scale_fill_viridis_c(name ="Percent spent", option = coloring, direction = -1)+
@@ -58,10 +60,12 @@ plot2 <- ggplot(eu_map_data) +
        caption ="Source: Eurostat Share of rent related to occupied dwelling in dispoable household income for 1 adult households. Grayed out countries are not in the EU.")
 
 #bar plot of employment rates 2025 
-plot3 <- ggplot(eu_data_2025, aes(y=reorder(country,net_earnings_euro), x= net_earnings_euro)) +
+employment_benchmark <- median(eu_data_2025$employment_rates)
+plot3 <- ggplot(eu_data_2025, aes(y=reorder(country,employment_rates), x= employment_rates)) +
   geom_col(fill = "blue", color = "black") +
+  geom_vline(xintercept = employment_benchmark, color="red", linetype = "dashed", linewidth = 1)+
   labs(title="2025 Employment Rates",
-       x= "Employmet Rate",
+       x= "Employment Rate",
        y= "Country",
        caption ="Source: Eurostat Employment rates by educational attainment level")
 
@@ -101,22 +105,57 @@ plot6 <- ggplot(employment_type_benchmark, aes(y=science_and_engineering_profess
   labs(title="Total percent of employees in occupation code",
        x= "Year",
        y= "Rate",
-       caption ="Source:Eurostat")
+       caption ="Source:Eurostat")+
+  scale_x_continuous(
+    limits = c(2015, 2025),               # Start and stop of the axis
+    breaks = seq(2016, 2025, by = 1)     # Start, stop, and step size for ticks
+  )
 
 interactive_plot_3 <- girafe(ggobj = plot6)
+
+# pivot so each year and profession is one row 
+employment_data <- employment_type_benchmark %>%
+  select(-total_employees)%>%
+  pivot_longer(
+    cols=-year,# pivot all col except year 
+    names_to = "profession", # set name of new column with profession labels
+    values_to = "percent", # set name of new column with values to percent
+  )
+# plot all professions
+profession_byyear_plot <- ggplot(employment_data, aes(y=percent , x= year, color = profession, tooltip = year, data_id = year)) +
+  geom_point_interactive(hover_nearest = TRUE, size = 3) +
+  geom_line(linetype="dashed")
+  labs(title="Total percent of employees in occupation code",
+       x= "Year",
+       y= "Rate",
+       caption ="Source:Eurostat") +
+    scale_x_continuous(
+      limits = c(2015, 2025),               # Start and stop of the axis
+      breaks = seq(2016, 2025, by = 1)     # Start, stop, and step size for ticks
+    )
+interactive_plot_byyear <- girafe(ggobj =profession_byyear_plot )
+
 
 employment_type_2025 <- employment_type %>%
   filter(year == 2025)
 
+benchmark <- employment_type_benchmark %>% 
+  select(year,science_and_engineering_professionals) %>%
+  filter(year == 2025) %>%
+  pull(science_and_engineering_professionals)
+#benchmark <- employment_type_benchmark[employment_type_benchmark$year == "2025", "science_and_engineering_professionals"]
+
 employment_type_chart <- ggplot(employment_type_2025, aes(y=reorder(country,science_and_engineering_professionals_percent), x= science_and_engineering_professionals_percent, tooltip = country, data_id = country)) +
   geom_col_interactive(fill = "blue", color = "black") +
+  geom_vline(xintercept = benchmark, color="red", linetype = "dashed", linewidth = 1) +
   labs(title="2025 Percent of employees in profession ",
       x= "Percent of Employees",
       y= "Country",
-      caption ="Source: Eurostat Employment rates by educational attainment level")
+      caption ="Source: Eurostat Percent of employees by two digit ISCO occupation code. Dashed Red line shows percentage across all of EU")
 
 interactive_plot_4 <- girafe(ggobj = employment_type_chart)
 width = 10
 height = 8 
 ggsave("output/NetEarning_map.png",plot1,width = width,height= height )
 ggsave("output/Shareofrent_map.png",plot2, width= width, height = height)
+ggsave("output/profession_byyear.png",profession_byyear_plot, width=width, height=height)
