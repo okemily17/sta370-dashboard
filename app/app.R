@@ -9,6 +9,8 @@ library(patchwork)
 library(readr)
 
 # The Data ---------------------------------------------------------------------------------------
+eu_country_names = c("Austria", "Belgium", "Bulgaria", "Croatia", "Cyprus", "Czechia", "Denmark", "Estonia", "Finland", "France", "Germany", "Greece", "Hungary", "Ireland", "Italy", "Latvia", "Lithuania", "Luxembourg", "Malta", "Netherlands", "Poland", "Portugal", "Romania", "Slovakia", "Slovenia", "Spain", "Sweden")
+
 eu_data <- read_csv("data/eu_data_clean.csv")
 employment_type <- read.csv("data/employment_type_clean.csv")
 
@@ -52,10 +54,16 @@ world <- ne_countries(scale = "medium", returnclass = "sf")
 europe <- world %>% 
   filter(continent == "Europe")
 
-#left join map data to net_earnings by name of country 
+#left join map data to net_earnings by name of country
+# map data has country names in name column, eu_data_2025 has country names in country column
 eu_map_data <- europe %>%
   left_join(eu_data_2025, by = c("name"= "country"))
 
+# join region column from map data to eu_data_2025 
+eu_data_2025 <- eu_data_2025 %>%
+  left_join(eu_map_data %>% select(name,subregion),by=c("country" = "name"))
+
+region_options = c(unique(eu_data_2025$subregion),"all")
 # The UI (what the reader sees) ------------------------------------------------------------------
 
 ui <- fluidPage(
@@ -64,11 +72,11 @@ ui <- fluidPage(
   p("For: A single Adult considering moving to Europe. Average Income and rent shown are for single adult earner"),
   p("The decision: Where in Europe Could I live? "),
   
-  selectInput(inputId = "map_col_value",label = "Map fill Value",choices = fill_options, selected = c("employment_rates")),
+  selectInput(inputId = "map_col_value",label = "Map fill Value",choices = fill_options, selected = c("net_earnings_euro")),
   
-  selectInput(inputId = "chart_col_value",label = "Bar Fill Value",choices = fill_options, selected = c("employment_rates")),
-  
-  selectInput(inputId = "bar_col_value", label = "Profession Type ", choice = bar_fill_options, selected = c("science_and_engineering_professionals")),
+  selectInput(inputId = "chart_col_value",label = "Bar Fill Value",choices = fill_options, selected = c("net_earnings_euro")),
+
+  selectInput(inputId = "region_value",label = "Region Selection",choices = region_options, selected = c("all")),
   
   #only displays when user selects profession type from drop down menu
   conditionalPanel(
@@ -100,11 +108,30 @@ caption_text_size = 15
 axis_text_size = 18
 server <- function(input, output) {
   
+  selected_region <- reactive({
+    if(input$region_value == "all"){
+      selected_region = eu_country_names
+    }
+    else{
+      selected_region = unique(eu_data_2025[[input$region_value]])
+    }
+  })
   output$fig_2 <- renderGirafe({
     # get name of selected column, use to update title, legend, and sources 
     # when new fill option is selected 
     selected_name <- names(fill_options)[fill_options == input$map_col_value]
+    
+    # get highlighted region 
+    if(input$region_value == "all"){
+      selected_region = eu_country_names
+    }
+    else{
+      selected_region = eu_data_2025 %>% filter(subregion == input$region_value)
+      selected_region = unique(selected_region$country)
+    }
+    
     # plot bar chart
+    # plot employment by profession from employment_type_2025 if selected from drop down 
     if(input$chart_col_value == "profession_type"){
       selected_chart_name <- names(bar_fill_options)[bar_fill_options == input$prof_fill_value]
       # get benchmark for bar plot
@@ -124,14 +151,14 @@ server <- function(input, output) {
           plot.caption = element_text(size = caption_text_size),
           axis.title = element_text(size = axis_text_size)
         )
-    }
+    } # if anything else is selected plot from eu_data_2025
     else {
       selected_chart_name <- names(fill_options)[fill_options == input$chart_col_value]
       # get benchmark for bar plot
       benchmark_chart = median(eu_data_2025[[input$chart_col_value]])
       # make interactive bar chart 
       chart <- eu_data_2025 %>% filter(!is.na(.data[[input$chart_col_value]])) %>%
-        ggplot(aes(y=reorder(country,.data[[input$chart_col_value]]), x= .data[[input$chart_col_value]], tooltip = country, data_id = country)) +
+        ggplot(aes(y=reorder(country,.data[[input$chart_col_value]]), x= .data[[input$chart_col_value]], color = country %in% selected_region, linewidth = country %in% selected_region, tooltip = country, data_id = country)) +
         geom_col_interactive(fill = "blue", color = "black") +
         geom_vline(xintercept = benchmark_chart, color="black", linetype = "dashed", linewidth = 1)+
         labs(title=graph_title[[selected_chart_name]],
@@ -145,30 +172,12 @@ server <- function(input, output) {
           axis.title = element_text(size = axis_text_size)
         )
     }
-    # profession bar chart 
-    selected_bar_name <- names(bar_fill_options)[bar_fill_options == input$bar_col_value]
-    
-    # get benchmark for bar plot
-    benchmark = median(eu_data_2025[[input$map_col_value]])
-    profession_benchmark = median(employment_type_2025[[input$bar_col_value]])
-    # make interactive bar chart 
-    bar <- eu_data_2025 %>% filter(!is.na(.data[[input$map_col_value]])) %>%
-      ggplot(aes(y=reorder(country,.data[[input$map_col_value]]), x= .data[[input$map_col_value]], tooltip = country, data_id = country)) +
-      geom_col_interactive(fill = "blue", color = "black") +
-      geom_vline(xintercept = benchmark, color="black", linetype = "dashed", linewidth = 1)+
-      labs(title=graph_title[[selected_name]],
-           x= selected_name,
-           y= "Country",
-           caption =sources[[selected_name]])+
-      theme(
-        plot.background = element_rect(fill = 'white'),
-        plot.title = element_text(size = title_text_size, face ="bold"),
-        plot.caption = element_text(size = caption_text_size),
-        axis.title = element_text(size = axis_text_size)
-      )
+   
     # make interactive map, make sure data_id matches for linked highlighting 
     map <- ggplot(eu_map_data) +
       geom_sf_interactive(aes(fill = .data[[input$map_col_value]], tooltip = name, data_id = name), color = "white") +
+      # highlight region selection on map
+      geom_sf(data =~filter(., name %in% selected_region), fill = NA, color = "white", linewidth = 1.2)+
       scale_fill_viridis_c(name = legend_labels[[selected_name]], option = coloring, direction = -1)+
       coord_sf(xlim = c(-25, 50), ylim = c(35, 70), expand = FALSE) +
       theme_void()+
@@ -181,31 +190,32 @@ server <- function(input, output) {
       labs(title = graph_title[[selected_name]],
            caption = sources[[selected_name]])
     
-    bar2 <- ggplot(employment_type_2025, aes(y=reorder(country,.data[[input$bar_col_value]]), x= .data[[input$bar_col_value]], tooltip = country, data_id = country)) +
-      geom_col_interactive(fill = "red", color = "black") +
-      labs(title=paste(bar_title," , ",selected_bar_name),
-           x= "Percent",
-           y= "Country",
-           caption =bar_source) +
-      geom_vline(xintercept = profession_benchmark, color="black", linetype = "dashed", linewidth = 1)
+    # interactive scatter plot net earnings vs rent
+    scatter <- ggplot(eu_data_2025, aes(x= net_earnings_euro, y= rent_percent, color=subregion, tooltip = country, data_id = country)) +
+      geom_point_interactive(hover_nearest = TRUE, size = 3) +
+      labs(title="2025 Average Net Earnings vs Average percent of disposable income spent on rent",
+           x= "Net Earnings",
+           y= "Rent Percent",
+           caption ="Source: Eurostat") +
       theme(
         plot.background = element_rect(fill = 'white'),
-        plot.title = element_text(size = 20, face ="bold"),
+        plot.title = element_text(size = title_text_size, face ="bold"),
         plot.caption = element_text(size = caption_text_size),
         axis.title = element_text(size = axis_text_size)
       )
+    
     #plot combined charts, use patchwork to combine 
     girafe(
-      ggobj = map + chart,
-      width_svg = 36, # had to specify width, height, and point size to avoid error from default null value
-      height_svg = 12,
+      ggobj = map + chart + scatter,
+      width_svg = 48, # had to specify width, height, and point size to avoid error from default null value
+      height_svg = 16,
       pointsize = 12,
       opts_hover(css = "fill:cyan;stroke:black;cursor:pointer;"),
       opts_selection(type = "single", css = "fill:red;stroke:black;")
     )
   })
   output$button_test <- renderText({
-    paste("selection:", input$chart_col_value)
+    paste("selection:", input$region_value)
   })
 }
 

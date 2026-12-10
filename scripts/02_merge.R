@@ -28,3 +28,4 @@ eu_data <- employment_rates %>%
 
 write_csv(eu_data,"data/eu_data_clean.csv")
 write_csv(eu_data, "app/data/eu_data_clean.csv")
+
