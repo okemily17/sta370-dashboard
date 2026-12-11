@@ -2,7 +2,7 @@
 
 **What is this**
 Dashboard for individuals considering moving to Europe to explore potential countries to move to based on earning opportunities 
-
+Dashboard link: https://01a253fb-d1f8-4814-79d5-b5291246bcda.share.connect.posit.cloud/
 **Where did the data come from**
 All data came from Eurostat 
 Source 1: Share of rent related to occupied dwelling in disposable household income for 1 adult households.
