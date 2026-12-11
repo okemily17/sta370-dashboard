@@ -210,7 +210,7 @@ server <- function(input, output) {
     
     # interactive scatter plot net earnings vs rent
     scatter <- ggplot(eu_data_2025, aes(x= net_earnings_euro, y= rent_percent, color=subregion, tooltip = country, data_id = country)) +
-      geom_point_interactive(hover_nearest = TRUE, size = 8) +
+      geom_point_interactive(hover_nearest = TRUE, size = 10) +
       labs(title="Average Net Earnings vs Average percent of disposable income spent on rent 2025",
            x= "Net Earnings",
            y= "Rent Percent",
