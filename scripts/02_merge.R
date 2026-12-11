@@ -19,12 +19,32 @@ employment_rates %>%
   count(country,year) %>%
   filter(n > 1)
 
-# left join with employment rates since it contain data for highest number of countries 
-# missing values for non-eu countries in 
+# anti joins find what will have na in rent_percent
+employment_rates %>% 
+  anti_join(rent_percent,by=c("country","year"))
+# find what will have na in net_earnings
+employment_rates %>%
+  anti_join(net_earnings_euro,by=c("country","year"))
+
+# check if anything will get dropped 
+net_earnings_euro %>% 
+  anti_join(employment_rates,by=c("country","year"))
+
+rent_percent %>%
+  anti_join(employment_rates,by=c("country","year"))
+
+
+# left join with employment rates since it contain data for highest number of observations
 eu_data <- employment_rates %>% 
   left_join(rent_percent, by = c("country","year")) %>%
   left_join(net_earnings_euro, by = c("country","year")) %>%
   left_join(net_earnings_pps, by = c("country","year"))
+
+# run three checks, expect 280 rows 6 columns 
+print(dim(eu_data))
+print(names(eu_data))
+print(summary(eu_data))
+print(glimpse(eu_data))
 
 write_csv(eu_data,"data/eu_data_clean.csv")
 write_csv(eu_data, "app/data/eu_data_clean.csv")

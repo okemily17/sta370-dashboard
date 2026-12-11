@@ -44,7 +44,7 @@ bar_fill_options <- list(science_engineering_professionals = "science_and_engine
                          hospitality_retail_managers = "hospitality_retail_percent"
 )
 bar_source = "Source: Eurostat Employed persons by detailed occupation code(ISCO -08 two digit level)
-for ages 20 to 64. This data was modified in R to obtain the percent of employees by occupation from total employees. Eurostat is not responsibile for modifications to the data."
+for ages 20 to 64."
 bar_title = "Percent of Total Employees employed in Profession"
 # get mapping data 
 # use rnaturallearth to get world country mapping data as an sf object
@@ -52,7 +52,7 @@ world <- ne_countries(scale = "medium", returnclass = "sf")
 
 # filter for European countries 
 europe <- world %>% 
-  filter(continent == "Europe")
+  filter(continent == "Europe" | name == "Cyprus")
 
 #left join map data to net_earnings by name of country
 # map data has country names in name column, eu_data_2025 has country names in country column
@@ -63,7 +63,10 @@ eu_map_data <- europe %>%
 eu_data_2025 <- eu_data_2025 %>%
   left_join(eu_map_data %>% select(name,subregion),by=c("country" = "name"))
 
-region_options = c(unique(eu_data_2025$subregion),"all")
+employment_type_2025 <- employment_type_2025 %>%
+  left_join(eu_map_data %>% select(name,subregion),by=c("country" = "name"))
+
+region_options <- c(setdiff(unique(eu_data_2025$subregion),c("Western Asia", NA)), "all")
 # The UI (what the reader sees) ------------------------------------------------------------------
 
 ui <- fluidPage(
@@ -89,13 +92,10 @@ ui <- fluidPage(
     )
   ),
   
-  textOutput("button_test"),
-  
   p("Interactive Map. Hover over country to highlight on map and bar charts."),
   girafeOutput(outputId = "fig_2"),
   
-  h5("What this dashboard cannot tell you"),
-  p("the limits of your data.")
+  p("Benchmark shown by black dotted lines on bar graph are population weighted averages across all EU countries.")
   
 )
 
@@ -134,14 +134,22 @@ server <- function(input, output) {
     # plot employment by profession from employment_type_2025 if selected from drop down 
     if(input$chart_col_value == "profession_type"){
       selected_chart_name <- names(bar_fill_options)[bar_fill_options == input$prof_fill_value]
+      
       # get benchmark for bar plot
-      benchmark_chart = median(employment_type_2025[[input$prof_fill_value]])
+      benchmark_chart <- employment_type_2025 %>%
+        filter(country == "European_Union") %>%
+        pull(input$prof_fill_value)
+      
+      # filter to only include countries in selected region
+      employment_data <- employment_type_2025 %>% 
+        filter(country %in% selected_region)
+
       # make interactive bar chart 
-      chart <- employment_type_2025 %>% filter(!is.na(.data[[input$prof_fill_value]])) %>%
+      chart <- employment_data %>% filter(!is.na(.data[[input$prof_fill_value]])) %>%
         ggplot(aes(y=reorder(country,.data[[input$prof_fill_value]]), x= .data[[input$prof_fill_value]], tooltip = country, data_id = country)) +
         geom_col_interactive(fill = "blue", color = "black") +
         geom_vline(xintercept = benchmark_chart, color="black", linetype = "dashed", linewidth = 1)+
-        labs(title=paste(bar_title," , ",selected_chart_name),
+        labs(title=paste(bar_title, " ",selected_chart_name),
              x= "Percent",
              y= "Country",
              caption =bar_source)+
@@ -149,15 +157,24 @@ server <- function(input, output) {
           plot.background = element_rect(fill = 'white'),
           plot.title = element_text(size = title_text_size, face ="bold"),
           plot.caption = element_text(size = caption_text_size),
-          axis.title = element_text(size = axis_text_size)
+          axis.title = element_text(size = axis_text_size),
+          legend.position = "none"
         )
-    } # if anything else is selected plot from eu_data_2025
+    } 
+    # if anything else is selected, plot from eu_data_2025
     else {
       selected_chart_name <- names(fill_options)[fill_options == input$chart_col_value]
+      
       # get benchmark for bar plot
-      benchmark_chart = median(eu_data_2025[[input$chart_col_value]])
+      benchmark_chart <- eu_data_2025 %>%
+        filter(country == "European_Union") %>%
+        pull(input$chart_col_value)
+      # filter to only include countries in selected region
+      bar_data <- eu_data_2025 %>% 
+        filter(country %in% selected_region)
+      
       # make interactive bar chart 
-      chart <- eu_data_2025 %>% filter(!is.na(.data[[input$chart_col_value]])) %>%
+      chart <- bar_data %>% filter(!is.na(.data[[input$chart_col_value]])) %>%
         ggplot(aes(y=reorder(country,.data[[input$chart_col_value]]), x= .data[[input$chart_col_value]], color = country %in% selected_region, linewidth = country %in% selected_region, tooltip = country, data_id = country)) +
         geom_col_interactive(fill = "blue", color = "black") +
         geom_vline(xintercept = benchmark_chart, color="black", linetype = "dashed", linewidth = 1)+
@@ -169,7 +186,8 @@ server <- function(input, output) {
           plot.background = element_rect(fill = 'white'),
           plot.title = element_text(size = title_text_size, face ="bold"),
           plot.caption = element_text(size = caption_text_size),
-          axis.title = element_text(size = axis_text_size)
+          axis.title = element_text(size = axis_text_size),
+          legend.position = "none"
         )
     }
    
@@ -177,7 +195,7 @@ server <- function(input, output) {
     map <- ggplot(eu_map_data) +
       geom_sf_interactive(aes(fill = .data[[input$map_col_value]], tooltip = name, data_id = name), color = "white") +
       # highlight region selection on map
-      geom_sf(data =~filter(., name %in% selected_region), fill = NA, color = "white", linewidth = 1.2)+
+      geom_sf(data =~filter(., name %in% selected_region), fill = NA, color = "powderblue", linewidth = 4)+
       scale_fill_viridis_c(name = legend_labels[[selected_name]], option = coloring, direction = -1)+
       coord_sf(xlim = c(-25, 50), ylim = c(35, 70), expand = FALSE) +
       theme_void()+
@@ -192,17 +210,19 @@ server <- function(input, output) {
     
     # interactive scatter plot net earnings vs rent
     scatter <- ggplot(eu_data_2025, aes(x= net_earnings_euro, y= rent_percent, color=subregion, tooltip = country, data_id = country)) +
-      geom_point_interactive(hover_nearest = TRUE, size = 3) +
-      labs(title="2025 Average Net Earnings vs Average percent of disposable income spent on rent",
+      geom_point_interactive(hover_nearest = TRUE, size = 8) +
+      labs(title="Average Net Earnings vs Average percent of disposable income spent on rent 2025",
            x= "Net Earnings",
            y= "Rent Percent",
            caption ="Source: Eurostat") +
+      theme_minimal()+
       theme(
         plot.background = element_rect(fill = 'white'),
         plot.title = element_text(size = title_text_size, face ="bold"),
         plot.caption = element_text(size = caption_text_size),
         axis.title = element_text(size = axis_text_size)
-      )
+      ) +
+      scale_color_discrete(na.translate = FALSE)
     
     #plot combined charts, use patchwork to combine 
     girafe(
@@ -213,9 +233,6 @@ server <- function(input, output) {
       opts_hover(css = "fill:cyan;stroke:black;cursor:pointer;"),
       opts_selection(type = "single", css = "fill:red;stroke:black;")
     )
-  })
-  output$button_test <- renderText({
-    paste("selection:", input$region_value)
   })
 }
 
