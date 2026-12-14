@@ -7,6 +7,7 @@ library(freecurrencyapi)
 library(ggiraph)
 library(patchwork)
 library(readr)
+library(shinyWidgets)
 
 # The Data ---------------------------------------------------------------------------------------
 eu_country_names = c("Austria", "Belgium", "Bulgaria", "Croatia", "Cyprus", "Czechia", "Denmark", "Estonia", "Finland", "France", "Germany", "Greece", "Hungary", "Ireland", "Italy", "Latvia", "Lithuania", "Luxembourg", "Malta", "Netherlands", "Poland", "Portugal", "Romania", "Slovakia", "Slovenia", "Spain", "Sweden")
@@ -20,20 +21,25 @@ eu_data_2025 <- eu_data %>%
 employment_type_2025 <- employment_type %>%
   filter(year == 2025)
 
-eu_column_names <- colnames(eu_data_2025)
-
 # options for map fill 
-fill_options <- list(rent = 'rent_percent', earnings = 'net_earnings_euro', employment_rate ='employment_rates', profession_type = "profession_type" )
+map_fill_options <- list(rent_percent = 'rent_percent', earnings = 'net_earnings_euro', employment_rate ='employment_rates')
+
+# options for bar chart fill, same except also includes profession type
+bar_chart_fill_options <- list(rent = 'rent_percent', earnings = 'net_earnings_euro', employment_rate ='employment_rates', profession_type = "profession_type")
 legend_labels <- list(rent = 'Percent spent', earnings = 'Net Earnings Euros', employment_rate ='employment rate' )
+
 # graph titles
-graph_title <- list(rent = 'Eu countries by Average Share of Disposable Income Spent on rent', 
-                    earnings = 'Eu countries by Annual Net Earnings in euros', 
-                    employment_rate ='Eu Countries by Employment rate' )
+graph_title <- list(rent = 'Average Share of Disposable Income Spent on rent', 
+                    earnings = 'Average Annual Net Earnings in euros', 
+                    employment_rate ='Employment rate' )
 #sources 
-sources <- list(rent ="Source: Eurostat Share of rent related to occupied dwelling in dispoable household income for 1 adult households. Grayed out countries are not in the EU.",
-                earnings = 'Source: Eurostat Annual Net Income for single person without children making 100% of average. Grayed out countries are not in the EU.',
+sources <- list(rent ="Source: Eurostat Share of rent related to occupied dwelling in dispoable household income for 1 adult households.",
+                earnings = 'Source: Eurostat Annual Net Income for single person \n without children making 100% of average.',
                 employment_rate = "Source: Eurostat Employment rates by educational attainment level")
 
+axis_labels <- list(rent = 'Percent', 
+                    earnings = 'Net Income (Euros)', 
+                    employment_rate ='Employment rate' )
 # options for bar fill for profession  
 bar_fill_options <- list(science_engineering_professionals = "science_and_engineering_professionals_percent",
                          science_engineering_associate = "science_and_engineering_associate_percent",
@@ -43,6 +49,7 @@ bar_fill_options <- list(science_engineering_professionals = "science_and_engine
                          health_professionals = "health_professionals_percent",
                          hospitality_retail_managers = "hospitality_retail_percent"
 )
+
 bar_source = "Source: Eurostat Employed persons by detailed occupation code(ISCO -08 two digit level)
 for ages 20 to 64."
 bar_title = "Percent of Total Employees employed in Profession"
@@ -59,75 +66,84 @@ europe <- world %>%
 eu_map_data <- europe %>%
   left_join(eu_data_2025, by = c("name"= "country"))
 
-# join region column from map data to eu_data_2025 
+eu_map_data <- eu_map_data %>%
+  left_join(employment_type_2025, by = c("name"= "country"))
+# join sub region column from map data to eu_data_2025 to create groupings for region filter 
 eu_data_2025 <- eu_data_2025 %>%
   left_join(eu_map_data %>% select(name,subregion),by=c("country" = "name"))
 
 employment_type_2025 <- employment_type_2025 %>%
   left_join(eu_map_data %>% select(name,subregion),by=c("country" = "name"))
 
+# create list of region options user can chose from based on unique subgroups 
+# remove western asia since only contains cyprus and NA created from EU benchmark that doesn't have subregion
 region_options <- c(setdiff(unique(eu_data_2025$subregion),c("Western Asia", NA)), "all")
 # The UI (what the reader sees) ------------------------------------------------------------------
-
+button_width = 4
 ui <- fluidPage(
-  
-  titlePanel("EU Countries Dashboard"),
-  p("For: A single Adult considering moving to Europe. Average Income and rent shown are for single adult earner"),
-  p("The decision: Where in Europe Could I live? "),
-  
-  selectInput(inputId = "map_col_value",label = "Map fill Value",choices = fill_options, selected = c("net_earnings_euro")),
-  
-  selectInput(inputId = "chart_col_value",label = "Bar Fill Value",choices = fill_options, selected = c("net_earnings_euro")),
+  #setBackgroundColor(color = c("#F7FBFF", "#2171B5"),
+                    #gradient = "radial",
+                   #direction = "bottom"),
+  titlePanel(
+    h1("European Union Countries Dashboard", style = "color: black;")),
+    p("Interactive Map. Hover over country marker to highlight on all charts. Click country to shade on all charts.", style = "color: black;", style = "font-size: 18px;"),
+    p("For: A single adult considering moving to Europe. Average Income and rent shown are for single adult earner",style = "color: black;"),
+    p("The decision: Where in the EU Could I live?", style = "color: black;"),
+    p("Explore net earnings, percent of income spent on rent, employment rates, and employment by profession across the EU in 2025", style = "color: black;"),
 
-  selectInput(inputId = "region_value",label = "Region Selection",choices = region_options, selected = c("all")),
-  
-  #only displays when user selects profession type from drop down menu
-  conditionalPanel(
-    condition = "input.chart_col_value == 'profession_type'",
-    selectInput(
-      inputId = "prof_fill_value",
-      label = "Profession",
-      choices = bar_fill_options,
-      selected = c("science_and_engineering_professionals")
-    )
+  # drop down controls
+  fluidRow(
+    #map fill drop down
+    column(width = button_width, selectInput(inputId = "map_col_value",label = "Map fill Value",choices = map_fill_options, selected = c("net_earnings_euro"))),
+    # bar chart fill drop down
+    column( width = button_width,selectInput(inputId = "chart_col_value",label = "Bar Fill Value",choices = bar_chart_fill_options, selected = c("net_earnings_euro"))),
+    # region selection drop down
+    column( width = button_width, selectInput(inputId = "region_value",label = "Region Selection",choices = region_options, selected = c("all"))),
   ),
-  
-  p("Interactive Map. Hover over country to highlight on map and bar charts."),
+  # profession type options drop down in second row, offset = 4 makes it appear below bar fill
+  fluidRow( column(width = button_width, offset =4,
+    #profession type drop down, only displays when user selects profession type from bar chart fill
+    conditionalPanel(
+      condition = "input.chart_col_value == 'profession_type'",
+      selectInput(
+        inputId = "prof_fill_value",
+        label = "Profession",
+        choices = bar_fill_options,
+        selected = c("science_and_engineering_professionals")
+        )
+      )
+    ),
+  ),
   girafeOutput(outputId = "fig_2"),
   
-  p("Benchmark shown by black dotted lines on bar graph are population weighted averages across all EU countries.")
-  
+  p("Limitations: What this dashboard can not tell you"),
+  p("Only average earnings and rent proportions are shown. Many indivdiuals will make much more or less then the average. Rent spending will also vary by location within a country."),
+  p("Data for only a single year is shown so there is no information about potential year to year variability")
 )
 
 
 # The Server (how the figures are made) ----------------------------------------------------------
 coloring = "magma" # sets fill scale on map 
 
-title_text_size = 24
-caption_text_size = 15
-axis_text_size = 18
+title_text_size = 30
+caption_text_size = 25
+axis_text_size = 25
+legend_text_size = 25
+axis_tick_size = 25
 server <- function(input, output) {
   
-  selected_region <- reactive({
-    if(input$region_value == "all"){
-      selected_region = eu_country_names
-    }
-    else{
-      selected_region = unique(eu_data_2025[[input$region_value]])
-    }
-  })
   output$fig_2 <- renderGirafe({
     # get name of selected column, use to update title, legend, and sources 
     # when new fill option is selected 
-    selected_name <- names(fill_options)[fill_options == input$map_col_value]
+    selected_name <- names(map_fill_options)[map_fill_options == input$map_col_value]
     
-    # get highlighted region 
+    # get current region selection 
     if(input$region_value == "all"){
-      selected_region = eu_country_names
+      selected_region <- eu_country_names # set region to list of all EU countries 
     }
     else{
-      selected_region = eu_data_2025 %>% filter(subregion == input$region_value)
-      selected_region = unique(selected_region$country)
+      selected_region <- eu_data_2025 %>% filter(subregion == input$region_value)
+      selected_region <- unique(selected_region$country) # get names of all countries in selected country 
     }
     
     # plot bar chart
@@ -135,10 +151,10 @@ server <- function(input, output) {
     if(input$chart_col_value == "profession_type"){
       selected_chart_name <- names(bar_fill_options)[bar_fill_options == input$prof_fill_value]
       
-      # get benchmark for bar plot
+      # get benchmark
       benchmark_chart <- employment_type_2025 %>%
         filter(country == "European_Union") %>%
-        pull(input$prof_fill_value)
+        pull(input$prof_fill_value) #gets benchmark value for chosen profession as vector 
       
       # filter to only include countries in selected region
       employment_data <- employment_type_2025 %>% 
@@ -148,7 +164,7 @@ server <- function(input, output) {
       chart <- employment_data %>% filter(!is.na(.data[[input$prof_fill_value]])) %>%
         ggplot(aes(y=reorder(country,.data[[input$prof_fill_value]]), x= .data[[input$prof_fill_value]], tooltip = country, data_id = country)) +
         geom_col_interactive(fill = "blue", color = "black") +
-        geom_vline(xintercept = benchmark_chart, color="black", linetype = "dashed", linewidth = 1)+
+        geom_vline(xintercept = benchmark_chart, color="black", linetype = "dashed", linewidth = 1.5)+
         labs(title=paste(bar_title, " ",selected_chart_name),
              x= "Percent",
              y= "Country",
@@ -158,12 +174,14 @@ server <- function(input, output) {
           plot.title = element_text(size = title_text_size, face ="bold"),
           plot.caption = element_text(size = caption_text_size),
           axis.title = element_text(size = axis_text_size),
+          axis.text = element_text(size = axis_tick_size),
           legend.position = "none"
         )
     } 
-    # if anything else is selected, plot from eu_data_2025
+    
+    #if anything else is selected, plot from eu_data_2025
     else {
-      selected_chart_name <- names(fill_options)[fill_options == input$chart_col_value]
+      selected_chart_name <- names(bar_chart_fill_options)[bar_chart_fill_options == input$chart_col_value]
       
       # get benchmark for bar plot
       benchmark_chart <- eu_data_2025 %>%
@@ -177,17 +195,18 @@ server <- function(input, output) {
       chart <- bar_data %>% filter(!is.na(.data[[input$chart_col_value]])) %>%
         ggplot(aes(y=reorder(country,.data[[input$chart_col_value]]), x= .data[[input$chart_col_value]], color = country %in% selected_region, linewidth = country %in% selected_region, tooltip = country, data_id = country)) +
         geom_col_interactive(fill = "blue", color = "black") +
-        geom_vline(xintercept = benchmark_chart, color="black", linetype = "dashed", linewidth = 1)+
+        geom_vline(xintercept = benchmark_chart, color="black", linetype = "dashed", linewidth = 1.5)+
         labs(title=graph_title[[selected_chart_name]],
-             x= selected_chart_name,
+             x= axis_labels[[selected_chart_name]],
              y= "Country",
-             caption =sources[[selected_chart_name]])+
+             caption =paste(sources[[selected_chart_name]], "\n Dotted black line shows population weighted average across all EU countries."))+
         theme(
           plot.background = element_rect(fill = 'white'),
           plot.title = element_text(size = title_text_size, face ="bold"),
           plot.caption = element_text(size = caption_text_size),
           axis.title = element_text(size = axis_text_size),
-          legend.position = "none"
+          axis.text = element_text(size = axis_tick_size),
+          legend.position = "none" # remove legend from bar chart 
         )
     }
    
@@ -203,10 +222,12 @@ server <- function(input, output) {
         plot.background = element_rect(fill = 'white'),
         plot.title = element_text(size = title_text_size, face ="bold"),
         plot.caption = element_text(size = caption_text_size),
-        axis.title = element_text(size = axis_text_size)
+        axis.title = element_text(size = axis_text_size),
+        legend.text = element_text(size = 15),
+        legend.title = element_text(size = 15, face = "bold"),
       )+
       labs(title = graph_title[[selected_name]],
-           caption = sources[[selected_name]])
+           caption = paste(sources[[selected_name]], "\n Grayed Out countries are not in the EU."))
     
     # interactive scatter plot net earnings vs rent
     scatter <- ggplot(eu_data_2025, aes(x= net_earnings_euro, y= rent_percent, color=subregion, tooltip = country, data_id = country)) +
@@ -214,21 +235,40 @@ server <- function(input, output) {
       labs(title="Average Net Earnings vs Average percent of disposable income spent on rent 2025",
            x= "Net Earnings",
            y= "Rent Percent",
-           caption ="Source: Eurostat") +
+           caption ="Source: Eurostat Share of rent related to occupied dwelling in dispoable household income for 1 adult households \n and Annual Net Income for single person \n without children making 100% of average. \nCountries colored by UN standard m49 geograhpic sub regions.",
+           subtitle = "Countries further right and down on the plot have both higher average net income and lower average rent percents. ",
+           color = "Region") +
       theme_minimal()+
       theme(
         plot.background = element_rect(fill = 'white'),
         plot.title = element_text(size = title_text_size, face ="bold"),
         plot.caption = element_text(size = caption_text_size),
-        axis.title = element_text(size = axis_text_size)
-      ) +
-      scale_color_discrete(na.translate = FALSE)
+        axis.title = element_text(size = axis_text_size),
+        legend.text = element_text(size = legend_text_size),
+        legend.title = element_text(size = legend_text_size, face = "bold"),
+        axis.text = element_text(size = axis_tick_size),
+        plot.subtitle = element_text(size = caption_text_size)
+      )+
+      # change legend label for EU Average, sub region for EU average is NA so change NA legend label to EU Average
+      scale_color_discrete(
+        labels = \(x) ifelse(is.na(x), "EU average", x),
+        na.value = "red4" # set color of EU Average Dot 
+      )
+    # create plot layout 5 columns by 3 rows, A is first plot, B is 2nd plot, C is third plot, # are spaces between plots
+    layout <-"
+              AA#BB
+              #####
+              #CCC#
+              "
     
-    #plot combined charts, use patchwork to combine 
+    
+    #plot combined charts, use patchwork to combine, widths change width of each column in layout, height changes height of each row 
     girafe(
-      ggobj = map + chart + scatter,
-      width_svg = 48, # had to specify width, height, and point size to avoid error from default null value
-      height_svg = 16,
+      ggobj = map + chart + scatter + plot_layout(design=layout, 
+                                                  widths = c(1, 1, 0.2, 1, 1),
+                                                  heights = c(1, 0.15, 1)),
+      width_svg = 36, # had to specify width, height, and point size to avoid error from default null value
+      height_svg = 24,
       pointsize = 12,
       opts_hover(css = "fill:cyan;stroke:black;cursor:pointer;"),
       opts_selection(type = "single", css = "fill:red;stroke:black;")

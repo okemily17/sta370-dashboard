@@ -34,7 +34,7 @@ rent_percent %>%
   anti_join(employment_rates,by=c("country","year"))
 
 
-# left join with employment rates since it contain data for highest number of observations
+# left join with employment rates since it contains data for highest number of observations
 eu_data <- employment_rates %>% 
   left_join(rent_percent, by = c("country","year")) %>%
   left_join(net_earnings_euro, by = c("country","year")) %>%
