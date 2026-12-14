@@ -3,7 +3,6 @@ library(dplyr)
 library(tidyverse)
 library(sf)
 library(rnaturalearth)
-library(freecurrencyapi)
 library(ggiraph)
 library(patchwork)
 library(readr)
@@ -262,16 +261,18 @@ server <- function(input, output) {
               "
     
     
-    #plot combined charts, use patchwork to combine, widths change width of each column in layout, height changes height of each row 
+    #plot combined charts, use patchwork to combine, widths and height control sizes of columns and rows created in  layout 
     girafe(
       ggobj = map + chart + scatter + plot_layout(design=layout, 
-                                                  widths = c(1, 1, 0.2, 1, 1),
-                                                  heights = c(1, 0.15, 1)),
+                                                  widths = c(1, 1, 0.2, 1, 1), # width of each of 5 columns 
+                                                  heights = c(1, 0.15, 1)), # height of each of 4 rows 
       width_svg = 36, # had to specify width, height, and point size to avoid error from default null value
       height_svg = 24,
       pointsize = 12,
-      opts_hover(css = "fill:cyan;stroke:black;cursor:pointer;"),
-      opts_selection(type = "single", css = "fill:red;stroke:black;")
+      options = list(
+        opts_hover(css = "fill:red;stroke:black;cursor:pointer;"), # controls appearance when hovering over marker 
+        opts_selection(type = "single", css = "fill:red;stroke:black;") # controls color country turns when clicked on 
+        )
     )
   })
 }

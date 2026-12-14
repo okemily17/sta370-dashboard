@@ -50,11 +50,12 @@ file_paths = c("data/eu_annual_net_earnings.xlsx",
 
 column_names <- c("country","year_2016","blank","year_2017","blank","year_2018","blank","year_2019","blank","year_2020","blank","year_2021","blank","year_2022","blank","year_2023","blank","year_2024","blank","year_2025","blank")
 # load data, filepath, value name, sheet number, column names, row skip value, number of rows to keep, row with benchmark value
-# average annual net earnings for single adult with no children
-net_earnings_euro <- loadEuroData(file_paths[1],"net_earnings_euro",4,column_names,17,27,12)
-net_earnings_pps <- loadEuroData(file_paths[2],"net_earnings_pps",4,column_names,17,27,12)
+# average annual net earnings for single adult with no children making 100% of average, 
+# labeled as sheet4 in excel file but is 5th sheet since file also contains summary spreadsheet first 
+net_earnings_euro <- loadEuroData(file_paths[1],"net_earnings_euro",5,column_names,17,27,12)
+net_earnings_pps <- loadEuroData(file_paths[2],"net_earnings_pps",5,column_names,17,27,12)
 
-# share of rent as percent of disposable income for one adult 
+# share of rent as percent of disposable income for one adult, 2nd sheet  
 rent_percent <- loadEuroData(file_paths[3],"rent_percent",2,column_names,12,27,12)
 
 # employment rates for 20-64 age range 
@@ -131,5 +132,3 @@ write_csv(rent_percent, "data/rent_percent_clean.csv")
 write_csv(employment_rates, "data/employment_rates_clean.csv")
 write_csv(employment_type, "data/employment_type_clean.csv")
 write_csv(employment_type, "app/data/employment_type_clean.csv")
-write_csv(employment_type_benchmark_rates, "data/employment_type_benchmark_clean.csv")
-write_csv(employment_type_benchmark_rates, "app/data/employment_type_benchmark_clean.csv")

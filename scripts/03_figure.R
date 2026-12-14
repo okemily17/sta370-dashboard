@@ -20,15 +20,17 @@ world <- ne_countries(scale = "medium", returnclass = "sf")
 europe <- world %>% 
   filter(continent == "Europe" | name == "Cyprus")
 
+# add region subgroup column from map data to eu data 
+eu_data <- eu_data %>%
+  left_join(europe %>% select(name,subregion),by=c("country" = "name"))
+
+eu_data_2025 <- eu_data %>%
+  filter(year == 2025)
+
 #left join map data to net_earnings by name of country
 # will drop benchmarks 
 eu_map_data <- europe %>%
   left_join(eu_data_2025, by = c("name" = "country"))
-
-# add region subgroup column from map data to eu data 
-eu_data <- eu_data %>%
-  left_join(eu_map_data %>% select(name,subregion),by=c("country" = "name"))
-
 eu_data_2025 <- eu_data %>%
   filter(year == 2025)
 
@@ -38,7 +40,7 @@ employment_type_2025 <- employment_type %>%
 coloring = "magma"
 # Plot map of net earnings by country 
 plot1 <- ggplot(eu_map_data) +
-  geom_sf(aes(fill = net_earnings_euro, color = "white")) +
+  geom_sf(aes(fill = net_earnings_euro), color = "white") +
   scale_fill_viridis_c(name ="Net Earnings", option = coloring, direction = -1)+
   coord_sf(xlim = c(-25, 50), ylim = c(35, 70), expand = FALSE) +
   theme_void()+
@@ -121,11 +123,11 @@ earnings_bar <- ggplot(eu_data_2025, aes(y=reorder(country,net_earnings_euro), x
        y= "Country",
        caption ="Source: Eurostat Annual Net Income for single person without children making 100% of average. Grayed out countries are not in the EU.")
 
-# interactive scatter plot 
+# interactive scatter plot euro 
 scatter_rent <- ggplot(eu_data_2025, aes(x= net_earnings_euro, color = subregion, y= rent_percent, tooltip = country, data_id = country)) +
   geom_point_interactive(hover_nearest = TRUE, size = 3) +
   labs(title="Average Net Earnings vs Average percent of disposable income spent on rent 2025",
-       x= "Net Earnings",
+       x= "Net Earnings(Euro)",
        y= "Rent Percent",
        caption ="Source: Eurostat")+
   # change legend label for EU average from NA
@@ -133,19 +135,10 @@ scatter_rent <- ggplot(eu_data_2025, aes(x= net_earnings_euro, color = subregion
     labels = \(x) ifelse(is.na(x), "EU average", x),
     na.value = "red4" #set color of eu label 
   )
-
 #create interactive plot
 interactive_plot <- girafe(ggobj = scatter_rent)
 
-# Set options for the interactive plot
-interactive_plot_2 <- girafe_options(
-  interactive_plot_2,
-  opts_hover(css = "fill:cyan;stroke:black;cursor:pointer;"),
-  opts_selection(type = "single", css = "fill:red;stroke:black;")
-)
-
 grouping<- c("European_Union", "Denmark", "Finland","Sweden")
-
 # rent over time scatter plot for Scandinavian region 
 rent_plot_2 <- eu_data %>% filter(country %in% grouping) %>%
   ggplot(aes(x= year, y= rent_percent, color = country, tooltip = country, data_id = country)) +
@@ -160,7 +153,7 @@ rent_plot_2 <- eu_data %>% filter(country %in% grouping) %>%
     breaks = seq(2016, 2025, by = 2)     # Start, stop, and step size for ticks
   )+
   scale_y_continuous(
-    limits = c(0,40)
+    limits = c(0,50)
   )
 earnings_plot_2 <- eu_data %>% filter(country %in% grouping) %>%
   ggplot(aes(x= year, y= net_earnings_euro, color = country, tooltip = country, data_id = country)) +
@@ -175,7 +168,7 @@ earnings_plot_2 <- eu_data %>% filter(country %in% grouping) %>%
     breaks = seq(2016, 2025, by = 2)     # Start, stop, and step size for ticks
   )+
   scale_y_continuous(
-    limits = c(0,40000)
+    limits = c(0,50000)
   )
 
 combined_northern_plot <- earnings_plot_2 + rent_plot_2 +
@@ -189,13 +182,13 @@ rent_plot_3 <- eu_data %>% filter(subregion == "Western Europe" | country == "Eu
   labs(title="Percent of Dispoable Income Spent on Rent",
        x= "Year",
        y= "Rent Percent",
-       caption ="Source:Eurostat Share of rent related to occupied dwelling in \n dispoable household income for 1 adult households")+
+       caption ="Source:Eurostat Share of rent related to occupied dwelling in \n dispoable household income for 1 adult households \n France 2021 missing from data.")+
   scale_x_continuous(
     limits = c(2015, 2025),               # Start and stop of the axis
     breaks = seq(2016, 2025, by = 2)     # Start, stop, and step size for ticks
   )+
   scale_y_continuous(
-    limits = c(0,40)
+    limits = c(0,50)
   )
 earnings_plot_3 <- eu_data %>% filter(subregion == "Western Europe" | country == "European_Union") %>%
   ggplot(aes(x= year, y= net_earnings_euro, color = country, tooltip = country, data_id = country)) +
@@ -230,7 +223,7 @@ rent_plot_4 <- eu_data %>% filter(subregion == "Southern Europe" | country == "E
     breaks = seq(2016, 2025, by = 2)     # Start, stop, and step size for ticks
   )+
   scale_y_continuous(
-    limits = c(0,45)
+    limits = c(0,50)
   )
 earnings_plot_4 <- eu_data %>% filter(subregion == "Southern Europe" | country == "European_Union") %>%
   ggplot(aes(x= year, y= net_earnings_euro, color = country, tooltip = country, data_id = country)) +
@@ -245,7 +238,7 @@ earnings_plot_4 <- eu_data %>% filter(subregion == "Southern Europe" | country =
     breaks = seq(2016, 2025, by = 2)     # Start, stop, and step size for ticks
   )+
   scale_y_continuous(
-    limits = c(0,40000)
+    limits = c(0,50000)
   )
 
 combined_southern_plot <- earnings_plot_4 + rent_plot_4 +
@@ -259,7 +252,7 @@ rent_plot_5 <- eu_data %>% filter(subregion == "Eastern Europe" | country == "Eu
   labs(title="Percent of Dispoable Income Spent on Rent",
        x= "Year",
        y= "Rent Percent",
-       caption ="Source:Eurostat Share of rent related to occupied dwelling in \n dispoable household income for 1 adult households")+
+       caption ="Source:Eurostat Share of rent related to occupied dwelling in \n dispoable household income for 1 adult households \n Slovakia 2018 missing from data")+
   scale_x_continuous(
     limits = c(2015, 2025),               # Start and stop of the axis
     breaks = seq(2016, 2025, by = 2)     # Start, stop, and step size for ticks
@@ -285,15 +278,15 @@ earnings_plot_5 <- eu_data %>% filter(subregion == "Eastern Europe" | country ==
   )
 
 combined_eastern_plot <- earnings_plot_5 + rent_plot_5 +
-  plot_annotation(title = "Eastern Europe Net Earnings and Rent Percent", subtitle = " ")
+  plot_annotation(title = "Eastern Europe Net Earnings and Rent Percent", subtitle = "Region has below average net earnings. \nCzechia had consistently below average rent percents around 20% while also tending to have slightly higher net earnings within region.")
 
 # net earnings in euro vs pps 
 net_bar_euro <- ggplot(eu_data_2025, aes(y=reorder(country,net_earnings_euro) , x= net_earnings_euro, tooltip = country, data_id = country)) +
   geom_col_interactive(hover_nearest = TRUE, fill= 'blue') +
   geom_vline(xintercept = earnings_benchmark, color="red", linetype = "dashed", linewidth = 1)+
   scale_x_continuous(
-    limits = c(0, 50000), 
-    breaks = seq(0,50000, 15000) 
+    limits = c(0, 60000), 
+    breaks = seq(0,60000, 15000) 
   ) +
   labs(title="2025 Net Earnings in Euro vs PPS",
        x= "Net Earnings",
@@ -304,16 +297,16 @@ pps_benchmark <- eu_data_2025$net_earnings_pps[eu_data_2025$country == "European
 net_bar_pps <- ggplot(eu_data_2025, aes(y=reorder(country,net_earnings_pps) , x= net_earnings_pps, tooltip = country, data_id = country)) +
   geom_col_interactive(hover_nearest = TRUE, fill ='blue') +
   scale_x_continuous(
-    limits = c(0, 50000), 
-    breaks = seq(0,50000, 15000) 
+    limits = c(0, 60000), 
+    breaks = seq(0,60, 15000) 
   )+
   geom_vline(xintercept = pps_benchmark, color="red", linetype = "dashed", linewidth = 1)+
   labs(
        x= "Purchasing Power Standard",
        y= "Country",
        caption = "Source:Eurostat Annual Net Income single person without children making 100% of average.")
-
-combined_bar <- girafe(ggobj = (net_bar_euro + net_bar_pps))
+static_bar <- net_bar_euro + net_bar_pps
+combined_bar <- girafe(ggobj = (static_bar))
 
 # pivot so each year and profession is one row 
 employment_data <- employment_type %>%
@@ -349,18 +342,21 @@ interactive_plot_byyear <- girafe_options(
   opts_selection(type = "single", css = "fill:red;stroke:black;")
 )
 
+width = 16
+height = 12
 # save maps
 ggsave("output/NetEarning_map.png",plot1,width = width,height= height )
-ggsave("output/NetEarning_pps_map.png",plot_pps,width = width,height= height)
 ggsave("output/Shareofrent_map.png",plot2, width= width, height = height)
 ggsave("output/employment_map.png",plot3, width= width, height = height)
+
 # save bar charts 
 ggsave("output/employmentrates_bar.png",plot4, width= width, height = height)
 ggsave("output/rent_bar.png",rent_bar, width= width, height = height)
 ggsave("output/earnings_bar.png",earnings_bar, width= width, height = height)
-ggsave("output/earnings_euro_pps_bar.png",combined_bar, width= width, height = height)
-#scatter plot
+
+#scatter plots
 ggsave("output/rent_earnings_scatterplot.png",scatter_rent, width= width, height = height)
 ggsave("output/scandinavian_earnings_rent.png",combined_northern_plot, width= width, height = height)
 ggsave("output/western_earnings_rent.png",combined_western_plot, width= width, height = height)
-
+ggsave("output/southern_earnings_rent.png",combined_southern_plot, width= width, height = height)
+ggsave("output/eastern_earnings_rent.png",combined_eastern_plot, width= width, height = height)
