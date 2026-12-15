@@ -21,7 +21,7 @@ employment_type_2025 <- employment_type %>%
   filter(year == 2025)
 
 # options for map fill 
-map_fill_options <- list(rent_percent = 'rent_percent', earnings = 'net_earnings_euro', employment_rate ='employment_rates')
+map_fill_options <- list(rent = 'rent_percent', earnings = 'net_earnings_euro', employment_rate ='employment_rates')
 
 # options for bar chart fill, same except also includes profession type
 bar_chart_fill_options <- list(rent = 'rent_percent', earnings = 'net_earnings_euro', employment_rate ='employment_rates', profession_type = "profession_type")
@@ -46,6 +46,7 @@ bar_fill_options <- list(science_engineering_professionals = "science_and_engine
                          information_tech_associates = "information_tech_associate_percent",
                          legal_social_cultural_professionals = "legal_social_professionals_percent",
                          health_professionals = "health_professionals_percent",
+                         health_associate_professionals = "health_associate_professionals_percent",
                          hospitality_retail_managers = "hospitality_retail_percent"
 )
 
@@ -80,9 +81,6 @@ region_options <- c(setdiff(unique(eu_data_2025$subregion),c("Western Asia", NA)
 # The UI (what the reader sees) ------------------------------------------------------------------
 button_width = 4
 ui <- fluidPage(
-  #setBackgroundColor(color = c("#F7FBFF", "#2171B5"),
-                    #gradient = "radial",
-                   #direction = "bottom"),
   titlePanel(
     h1("European Union Countries Dashboard", style = "color: black;")),
     p("Interactive Map. Hover over country marker to highlight on all charts. Click country to shade on all charts.", style = "color: black;", style = "font-size: 18px;"),
@@ -117,7 +115,6 @@ ui <- fluidPage(
   
   p("Limitations: What this dashboard can not tell you"),
   p("Only average earnings and rent proportions are shown. Many indivdiuals will make much more or less then the average. Rent spending will also vary by location within a country."),
-  p("Data for only a single year is shown so there is no information about potential year to year variability")
 )
 
 
@@ -268,11 +265,7 @@ server <- function(input, output) {
                                                   heights = c(1, 0.15, 1)), # height of each of 4 rows 
       width_svg = 36, # had to specify width, height, and point size to avoid error from default null value
       height_svg = 24,
-      pointsize = 12,
-      options = list(
-        opts_hover(css = "fill:red;stroke:black;cursor:pointer;"), # controls appearance when hovering over marker 
-        opts_selection(type = "single", css = "fill:red;stroke:black;") # controls color country turns when clicked on 
-        )
+      pointsize = 12
     )
   })
 }

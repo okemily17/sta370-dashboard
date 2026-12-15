@@ -114,7 +114,6 @@ rent_bar <- ggplot(eu_data_2025, aes(y=reorder(country,rent_percent), x= rent_pe
 
 #bar plot of net earnings
 earnings_benchmark <- eu_data_2025$net_earnings_euro[eu_data_2025$country == "European_Union"]
-
 earnings_bar <- ggplot(eu_data_2025, aes(y=reorder(country,net_earnings_euro), x= net_earnings_euro)) +
   geom_col(fill = "blue", color = "black") +
   geom_vline(xintercept = earnings_benchmark, color="red", linetype = "dashed", linewidth = 1)+
@@ -123,7 +122,7 @@ earnings_bar <- ggplot(eu_data_2025, aes(y=reorder(country,net_earnings_euro), x
        y= "Country",
        caption ="Source: Eurostat Annual Net Income for single person without children making 100% of average. Grayed out countries are not in the EU.")
 
-# interactive scatter plot euro 
+# interactive scatter plot in euros 
 scatter_rent <- ggplot(eu_data_2025, aes(x= net_earnings_euro, color = subregion, y= rent_percent, tooltip = country, data_id = country)) +
   geom_point_interactive(hover_nearest = TRUE, size = 3) +
   labs(title="Average Net Earnings vs Average percent of disposable income spent on rent 2025",
@@ -136,7 +135,23 @@ scatter_rent <- ggplot(eu_data_2025, aes(x= net_earnings_euro, color = subregion
     na.value = "red4" #set color of eu label 
   )
 #create interactive plot
-interactive_plot <- girafe(ggobj = scatter_rent)
+interactive_rent_earnings_euro <- girafe(ggobj = scatter_rent)
+
+# interactive scatter plot in pps 
+scatter_rent_pps <- ggplot(eu_data_2025, aes(x= net_earnings_pps, color = subregion, y= rent_percent, tooltip = country, data_id = country)) +
+  geom_point_interactive(hover_nearest = TRUE, size = 3) +
+  labs(title="Average Net Earnings vs Average percent of disposable income spent on rent 2025",
+       x= "Net Earnings(Purchasing Power Standard)",
+       y= "Rent Percent",
+       caption ="Source: Eurostat")+
+  # change legend label for EU average from NA
+  scale_color_discrete(
+    labels = \(x) ifelse(is.na(x), "EU average", x),
+    na.value = "red4" #set color of eu label 
+  )
+#create interactive plot
+interactive_rent_earnings_pps <- girafe(ggobj = scatter_rent_pps)
+
 
 grouping<- c("European_Union", "Denmark", "Finland","Sweden")
 # rent over time scatter plot for Scandinavian region 
@@ -170,7 +185,6 @@ earnings_plot_2 <- eu_data %>% filter(country %in% grouping) %>%
   scale_y_continuous(
     limits = c(0,50000)
   )
-
 combined_northern_plot <- earnings_plot_2 + rent_plot_2 +
   plot_annotation(title = "Scandanvian Region Net Earnings and Rent Percent", subtitle = "Denmark consistently has both highest earnings and lowest rent proportion")
 
@@ -306,7 +320,7 @@ net_bar_pps <- ggplot(eu_data_2025, aes(y=reorder(country,net_earnings_pps) , x=
        y= "Country",
        caption = "Source:Eurostat Annual Net Income single person without children making 100% of average.")
 static_bar <- net_bar_euro + net_bar_pps
-combined_bar <- girafe(ggobj = (static_bar))
+combined_euros_pps_earnings_bar <- girafe(ggobj = (static_bar))
 
 # pivot so each year and profession is one row 
 employment_data <- employment_type %>%

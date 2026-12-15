@@ -71,6 +71,7 @@ health_employees <- loadEuroData(file_paths[5],"health_professionals",5,column_n
 information_employees <- loadEuroData(file_paths[5],"information_tech_professionals",6,column_names,14,27,13)
 legal_social_employees <- loadEuroData(file_paths[5],"legal_social_professionals",7,column_names,14,27,13)
 stem_associate_employees <- loadEuroData(file_paths[5],"science_and_engineering_associate",9,column_names,14,27,13)
+health_associate_employees <- loadEuroData(file_paths[5],"health_associate_professionals",10,column_names,14,27,13)
 information_tech_employees <- loadEuroData(file_paths[5],"information_tech_associate",11,column_names,14,27,13)
 
 # merge employment type data, 
@@ -100,6 +101,9 @@ stem_associate_employees %>%
 information_tech_employees %>%
   count(country,year) %>%
   filter(n > 1)
+health_associate_employees %>%
+  count(country,year) %>%
+  filter(n > 1)
 
 
 # left join to total employees by country and year 
@@ -110,8 +114,8 @@ employment_type <- total_employment %>%
   left_join(information_employees, by = c("country","year")) %>%
   left_join(legal_social_employees , by = c("country","year")) %>%
   left_join(stem_associate_employees, by = c("country","year")) %>%
-  left_join(information_tech_employees, by = c("country","year"))
-
+  left_join(information_tech_employees, by = c("country","year")) %>%
+  left_join(health_associate_employees, by = c("country","year"))
 # run three checks on merged df, expect 280 rows 10 columns
 print(dim(employment_type))
 print(names(employment_type))
