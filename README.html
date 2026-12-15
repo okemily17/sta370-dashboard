@@ -410,13 +410,18 @@ Measures total number of employees in occupation code for each country
 by year.This data was modified by dividing the employees for each
 occupation code by the total employees to create the percent of all
 employees with given occupation code.<br />
+Selected 8 occupation codes, science and engineering professionals and
+associates, information technology professionals and associates, legal
+social cultural professionals, health professionals, health associate
+professionals, and hospital and retail or other service managers.
 Compiling Agency: Eurostat, source data from EU labor force survey<br />
 <a href="https://ec.europa.eu/eurostat/databrowser/view/lfsa_egai2d__custom_22220382/default/table" class="uri">https://ec.europa.eu/eurostat/databrowser/view/lfsa_egai2d__custom_22220382/default/table</a><br />
 Downloaded 11/20/2026 saved as eu_employment_by_profession.xlsx<br />
-Imported sheet 1 containing count of total employees and sheets 2
-through 10 containing count of employees in given occupation, row 13
-containing EU 27 country aggregate and rows 15 through 41 containing EU
-country data.</p>
+Imported sheet 2 containing count of total employees and sheets 3
+through 7 and 9 to 11 containing count of employees in given occupation,
+row 13 containing EU 27 country aggregate and rows 15 through 41
+containing EU country data.<br />
+</p>
 <p>Note: The data was modified in R and eurostat is not responsible for
 modifications to the data<br />
 </p>
@@ -465,10 +470,11 @@ consistent over time. Net earnings in these plots are not adjusted for
 inflation since the figures are mainly aimed at testing what qualitative
 trends in relative rankings of countries from this dashboard presenting
 2025 data would be present in previous years and which have showed more
-variation over time. -Draws interactive figure named
-combined_euros_pps_earnings_bar that shows both bar chart of net
-earnings in euros and pps to compare effect that presenting data in
-euros vs pps would have on results of dashboard.<br />
+variation over time.<br />
+-Draws interactive figure named combined_euros_pps_earnings_bar that
+shows both bar chart of net earnings in euros and pps to compare effect
+that presenting data in euros vs pps would have on results of
+dashboard.<br />
 -To view interactive plots, type name of plot into console after running
 03-figure</p></li>
 </ul>
@@ -488,8 +494,8 @@ euros vs pps would have on results of dashboard.<br />
 │   │   ├── net_earnings_euro_clean.csv
 │   │   ├── net_earnings_pps_clean.csv
 │   │   └── rent_percent_clean.csv
-│   └── rsconnect
-│       └── connect.posit.cloud
+│   
+│   
 ├── data
 │   ├── employment_rates_clean.csv
 │   ├── employment_type_benchmark_clean.csv

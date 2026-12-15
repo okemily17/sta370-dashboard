@@ -78,8 +78,8 @@ ggiraph 0.9.8, patchwork 1.3.2
 │   │   ├── net_earnings_euro_clean.csv
 │   │   ├── net_earnings_pps_clean.csv
 │   │   └── rent_percent_clean.csv
-│   └── rsconnect
-│       └── connect.posit.cloud
+│   
+│   
 ├── data
 │   ├── employment_rates_clean.csv
 │   ├── employment_type_benchmark_clean.csv

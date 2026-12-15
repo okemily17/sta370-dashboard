@@ -319,16 +319,6 @@ net_bar_pps <- ggplot(eu_data_2025, aes(y=reorder(country,net_earnings_pps) , x=
 static_bar <- net_bar_euro + net_bar_pps
 combined_euros_pps_earnings_bar <- girafe(ggobj = (static_bar))
 
-# pivot so each year and profession is one row 
-employment_data <- employment_type %>%
-  select(country,year,ends_with("_percent"))%>%
-  select(-starts_with("total")) %>%
-  pivot_longer(
-    cols=-c(year,country),# pivot all col except year and country 
-    names_to = "profession", # set name of new column with profession labels
-    values_to = "percent", # set name of new column with values to percent
-  )
-
 width = 16
 height = 12
 # save maps
