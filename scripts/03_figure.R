@@ -49,6 +49,7 @@ plot1 <- ggplot(eu_map_data) +
     plot.title = element_text(size = 20, face ="bold")
   )+
   labs(title = "Eu Countries by 2025 Annual Net Earnings in Euros",
+       subtitle = "Northern and Western region have higher net incomes \n while southern and eastern regions have lower net incomes",
        caption ="Source: Eurostat Annual Net Income for single person without children making 100% of average. Grayed out countries are not in the EU.")
 
 # plot in purchasing power standard
@@ -62,6 +63,7 @@ plot_pps <- ggplot(eu_map_data) +
     plot.title = element_text(size = 20, face ="bold")
   )+
   labs(title = "Eu Countries by 2025 Annual Net Earnings in PPS",
+       subtitle = "Northern and Western region have higher net incomes while southern and eastern regions have lower net incomes",
        caption ="Source: Eurostat Annual Net Income for single person without children making 100% of average. Grayed out countries are not in the EU.")
 
 #plot percent of disposable income spent on rent by country 
@@ -75,6 +77,7 @@ plot2 <- ggplot(eu_map_data) +
     plot.title = element_text(size = 20, face ="bold")
   )+
   labs(title = "Eu Countries by 2025 Average share of dispoable income spent on rent",
+       subtitle = "Northern region has highest rent percents.",
        caption ="Source: Eurostat Share of rent related to occupied dwelling in dispoable household income for 1 adult households. Grayed out countries are not in the EU.")
 
 #plot map of employment rates by country 
@@ -88,6 +91,7 @@ plot3 <- ggplot(eu_map_data) +
     plot.title = element_text(size = 20, face ="bold")
   )+
   labs(title = "Eu Countries by 2025 Employment rates",
+       subtitle = "Employment rates above 70% throughout most of Europe.\n Central and Northern region tends to have highest rate",
        caption ="Source:Eurostat Employment rates by educational attainment level.Grayed out countries are not in the EU.")
 
 #bar plot of employment rates 2025 
@@ -99,6 +103,7 @@ plot4 <- ggplot(eu_data_2025, aes(y=reorder(country,employment_rates), x= employ
   labs(title="European Union 2025 Employment Rates",
        x= "Employment Rate",
        y= "Country",
+       subtitle = "Employment rates average around 75% across EU ranging from 84% in Malta to 68% in Italy.",
        caption ="Source: Eurostat Employment rates by educational attainment level")
 
 #bar plot of rent percent 2025 
@@ -110,6 +115,7 @@ rent_bar <- ggplot(eu_data_2025, aes(y=reorder(country,rent_percent), x= rent_pe
   labs(title="Eu Countries by 2025 Average share of dispoable income spent on rent",
        x= "Percent Spent",
        y= "Country",
+       subtitle = "Rent Prices average about 30% across EU ranging from 45% in Malta to 15% in Lativa.",
        caption ="Source: Eurostat Share of rent related to occupied dwelling in dispoable household income for 1 adult households. Grayed out countries are not in the EU.")
 
 #bar plot of net earnings
@@ -120,6 +126,7 @@ earnings_bar <- ggplot(eu_data_2025, aes(y=reorder(country,net_earnings_euro), x
   labs(title="Eu Countries by 2025 Annual Net Earnings in Euros",
        x= "Net Earnings",
        y= "Country",
+       subtitle = "Net Income averages 30,000 across EU ranging from 56,000 in Luxembourg to 14,000 in Romania.",
        caption ="Source: Eurostat Annual Net Income for single person without children making 100% of average. Grayed out countries are not in the EU.")
 
 # interactive scatter plot in euros 
@@ -128,6 +135,7 @@ scatter_rent <- ggplot(eu_data_2025, aes(x= net_earnings_euro, color = subregion
   labs(title="Average Net Earnings vs Average percent of disposable income spent on rent 2025",
        x= "Net Earnings(Euro)",
        y= "Rent Percent",
+       subtitle = "Countries further down and to the right have both higher net income and lower rent proportions.",
        caption ="Source: Eurostat")+
   # change legend label for EU average from NA
   scale_color_discrete(
@@ -143,6 +151,7 @@ scatter_rent_pps <- ggplot(eu_data_2025, aes(x= net_earnings_pps, color = subreg
   labs(title="Average Net Earnings vs Average percent of disposable income spent on rent 2025",
        x= "Net Earnings(Purchasing Power Standard)",
        y= "Rent Percent",
+       subtitle = "Countries further down and to the right have both higher net income and lower rent proportions.",
        caption ="Source: Eurostat")+
   # change legend label for EU average from NA
   scale_color_discrete(
@@ -176,7 +185,7 @@ earnings_plot_2 <- eu_data %>% filter(country %in% grouping) %>%
   geom_line(linetype = "dashed")+
   labs(title="Net earnings",
        x= "Year",
-       y= "Net Earnings",
+       y= "Net Earnings(Euro)",
        caption ="Source: Eurostat Annual Net Income for single person \n without children making 100% of average \n note: Net earnings not adjusted for inflation over time")+
   scale_x_continuous(
     limits = c(2015, 2025),               # Start and stop of the axis
@@ -210,7 +219,7 @@ earnings_plot_3 <- eu_data %>% filter(subregion == "Western Europe" | country ==
   geom_line(linetype = "dashed")+
   labs(title="Net earnings",
        x= "Year",
-       y= "Net Earnings",
+       y= "Net Earnings(Euro)",
        caption ="Source: Eurostat Annual Net Income for single person \n without children making 100% of average \n note: Net earnings not adjusted for inflation over time")+
   scale_x_continuous(
     limits = c(2015, 2025),               # Start and stop of the axis
@@ -245,7 +254,7 @@ earnings_plot_4 <- eu_data %>% filter(subregion == "Southern Europe" | country =
   geom_line(linetype = "dashed")+
   labs(title="Net earnings",
        x= "Year",
-       y= "Net Earnings",
+       y= "Net Earnings(Euro)",
        caption ="Source: Eurostat Annual Net Income for single person \n without children making 100% of average \n note: Net earnings not adjusted for inflation over time")+
   scale_x_continuous(
     limits = c(2015, 2025),               # Start and stop of the axis
@@ -281,7 +290,7 @@ earnings_plot_5 <- eu_data %>% filter(subregion == "Eastern Europe" | country ==
   geom_line(linetype = "dashed")+
   labs(title="Net earnings",
        x= "Year",
-       y= "Net Earnings",
+       y= "Net Earnings(Euro)",
        caption ="Source: Eurostat Annual Net Income for single person \n without children making 100% of average \n note: Net earnings not adjusted for inflation over time")+
   scale_x_continuous(
     limits = c(2015, 2025),               # Start and stop of the axis
@@ -303,7 +312,7 @@ net_bar_euro <- ggplot(eu_data_2025, aes(y=reorder(country,net_earnings_euro) , 
     breaks = seq(0,60000, 15000) 
   ) +
   labs(title="2025 Net Earnings in Euro vs PPS",
-       x= "Net Earnings",
+       x= "Net Earnings(Euro)",
        y= "Country",
        )
 

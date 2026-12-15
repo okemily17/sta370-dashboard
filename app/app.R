@@ -31,8 +31,10 @@ legend_labels <- list(rent = 'Percent spent', earnings = 'Net Earnings Euros', e
 graph_title <- list(rent = 'Average Share of Disposable Income Spent on rent', 
                     earnings = 'Average Annual Net Earnings in euros', 
                     employment_rate ='Employment rate' )
+map_subtitles <- list(rent = "Northern region has highest rent percents", earnings = "Northern and Western region have higher net incomes \n while southern and eastern regions have lower net incomes.", employment_rate = "Employment rates above 70% throughout most of Europe. \n Central and Northern region tends to have highest rate")
+bar_subtitles <- list(rent = "Rent Prices average about 30% across EU ranging from 45% in Malta to 15% in Lativa.", earnings = "Net Income averages 30,000 across EU ranging from 56,000 in Luxembourg to 14,000 in Romania", employment_rate = "Employment rates average around 75% across EU ranging from 84% in Malta to 68% in Italy.")
 #sources 
-sources <- list(rent ="Source: Eurostat Share of rent related to occupied dwelling in dispoable household income for 1 adult households.",
+sources <- list(rent ="Source: Eurostat Share of rent related to occupied dwelling \n in dispoable household income for 1 adult households.",
                 earnings = 'Source: Eurostat Annual Net Income for single person \n without children making 100% of average.',
                 employment_rate = "Source: Eurostat Employment rates by educational attainment level")
 
@@ -195,10 +197,12 @@ server <- function(input, output) {
         labs(title=graph_title[[selected_chart_name]],
              x= axis_labels[[selected_chart_name]],
              y= "Country",
+             subtitle = bar_subtitles[[selected_chart_name]],
              caption =paste(sources[[selected_chart_name]], "\n Dotted black line shows population weighted average across all EU countries."))+
         theme(
           plot.background = element_rect(fill = 'white'),
           plot.title = element_text(size = title_text_size, face ="bold"),
+          plot.subtitle = element_text(size = caption_text_size, face ="bold"),
           plot.caption = element_text(size = caption_text_size),
           axis.title = element_text(size = axis_text_size),
           axis.text = element_text(size = axis_tick_size),
@@ -217,12 +221,14 @@ server <- function(input, output) {
       theme(
         plot.background = element_rect(fill = 'white'),
         plot.title = element_text(size = title_text_size, face ="bold"),
+        plot.subtitle = element_text(size = caption_text_size, face ="bold"),
         plot.caption = element_text(size = caption_text_size),
         axis.title = element_text(size = axis_text_size),
         legend.text = element_text(size = 15),
         legend.title = element_text(size = 15, face = "bold"),
       )+
       labs(title = graph_title[[selected_name]],
+           subtitle = map_subtitles[[selected_name]],
            caption = paste(sources[[selected_name]], "\n Grayed Out countries are not in the EU."))
     
     # interactive scatter plot net earnings vs rent

@@ -6,8 +6,6 @@
 .RData
 .RDataTmp
 
-#renv 
-renv/
 # User-specific files
 .Ruserdata
 
