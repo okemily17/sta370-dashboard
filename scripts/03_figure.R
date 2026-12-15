@@ -1,6 +1,8 @@
 #install.packages("sf")
 #install.packages("rnaturalearth")
 #install.packages("ggiraph")
+#install.packages("patchwork")
+
 library(tidyverse)
 library(sf)
 library(rnaturalearth)
@@ -50,20 +52,6 @@ plot1 <- ggplot(eu_map_data) +
   )+
   labs(title = "Eu Countries by 2025 Annual Net Earnings in Euros",
        subtitle = "Northern and Western region have higher net incomes \n while southern and eastern regions have lower net incomes",
-       caption ="Source: Eurostat Annual Net Income for single person without children making 100% of average. Grayed out countries are not in the EU.")
-
-# plot in purchasing power standard
-plot_pps <- ggplot(eu_map_data) +
-  geom_sf(aes(fill = net_earnings_pps), color = "white") +
-  scale_fill_viridis_c(name ="Net Earnings", option = coloring, direction = -1)+
-  coord_sf(xlim = c(-25, 50), ylim = c(35, 70), expand = FALSE) +
-  theme_void()+
-  theme(
-    plot.background = element_rect(fill = 'white'),
-    plot.title = element_text(size = 20, face ="bold")
-  )+
-  labs(title = "Eu Countries by 2025 Annual Net Earnings in PPS",
-       subtitle = "Northern and Western region have higher net incomes while southern and eastern regions have lower net incomes",
        caption ="Source: Eurostat Annual Net Income for single person without children making 100% of average. Grayed out countries are not in the EU.")
 
 #plot percent of disposable income spent on rent by country 
@@ -340,30 +328,6 @@ employment_data <- employment_type %>%
     names_to = "profession", # set name of new column with profession labels
     values_to = "percent", # set name of new column with values to percent
   )
-
-employment_eu <- employment_data %>%
-  filter(country == "European_Union")
-
-# plot all professions by year 
-profession_byyear_plot <- ggplot(employment_eu, aes(y=percent , x= year, color = profession, tooltip = year, data_id = year)) +
-  geom_point_interactive(hover_nearest = TRUE, size = 3) +
-  geom_line(linetype="dashed")+
-  scale_x_continuous(
-    limits = c(2016, 2025),               # Start and stop of the axis
-    breaks = seq(2016, 2025, by = 2)     # Start, stop, and step size for ticks
-  )+
-labs(title="Total percent of employees in occupation code",
-     x= "Year",
-     y= "Rate",
-     caption ="Source: Eurostat Percent of employees by two digit ISCO occupation code. Dashed Red line shows percentage across all of EU") 
-interactive_plot_byyear <- girafe(ggobj =profession_byyear_plot )
-
-# Set options for interactive plot
-interactive_plot_byyear <- girafe_options(
-  interactive_plot_byyear,
-  opts_hover(css = "fill:cyan;stroke:black;cursor:pointer;"),
-  opts_selection(type = "single", css = "fill:red;stroke:black;")
-)
 
 width = 16
 height = 12
